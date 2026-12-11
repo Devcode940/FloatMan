@@ -103,3 +103,24 @@ interface TabDao {
     @Query("DELETE FROM tabs")
     suspend fun clearAll()
 }
+
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY updated_at DESC")
+    fun getAllNotes(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes ORDER BY updated_at DESC")
+    suspend fun getAllNotesList(): List<NoteEntity>
+
+    @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
+    suspend fun getNoteById(id: String): NoteEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(note: NoteEntity)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
+}

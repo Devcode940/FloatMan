@@ -1,6 +1,6 @@
 {
-  "name": "FloatMaster",
-  "description": "A productivity app that allows users to open multiple floating (overlay) windows on top of any other app. Includes Browser, Notes, and Calculator.",
+  "name": "HangMan",
+  "description": "A feature-rich Android app combining floating multitasking windows and puzzle mini-apps.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

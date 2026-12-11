@@ -37,6 +37,9 @@ import com.example.database.BookmarkEntity
 import com.example.database.HistoryEntity
 import com.example.database.PasswordEntity
 import com.example.managers.PasswordManager
+import com.example.helpers.configureAppCheck
+import com.example.viewmodel.AiChatViewModel
+import com.example.ui.screens.GeminiChatScreen
 import com.example.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -46,6 +49,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
@@ -68,6 +72,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val db = remember { AppDatabase.getDatabase(context) }
+    val aiChatViewModel = remember { AiChatViewModel() }
 
     // Navigation states: 0 = Service, 1 = History, 2 = Saved, 3 = Settings
     var selectedTab by remember { mutableStateOf(0) }
@@ -208,6 +213,17 @@ fun MainScreen(modifier: Modifier = Modifier) {
                             context.startService(Intent(context, FloatingBrowserService::class.java))
                             isServiceRunning = true
                         }
+                    },
+                    onLaunchNotes = {
+                        if (!hasOverlayPermission) {
+                            Toast.makeText(context, "Please grant overlay permissions first.", Toast.LENGTH_SHORT).show()
+                            return@ServiceDashboardTab
+                        }
+                        val intent = Intent(context, FloatingBrowserService::class.java).apply {
+                            putExtra(FloatingBrowserService.EXTRA_LAUNCH_MINI_APP, com.example.model.WindowType.NOTES.name)
+                        }
+                        context.startService(intent)
+                        isServiceRunning = true
                     }
                 )
                 1 -> HistoryTab(db)
@@ -219,6 +235,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     onResize = { },
                     onClose = { }
                 )
+                5 -> GeminiChatScreen(viewModel = aiChatViewModel)
             }
         }
 
@@ -239,8 +256,10 @@ fun ServiceDashboardTab(
     isServiceRunning: Boolean,
     hasPermission: Boolean,
     onRequestPermission: () -> Unit,
-    onToggleService: () -> Unit
+    onToggleService: () -> Unit,
+    onLaunchNotes: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -324,6 +343,37 @@ fun ServiceDashboardTab(
                         Text(
                             text = if (isServiceRunning) "Stop Floating Overlay" else "Launch Floating Workspace",
                             color = SophisticatedTextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onLaunchNotes,
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, SophisticatedPrimary),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "📝 Open Floating Rich Notes",
+                            color = SophisticatedPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val intent = Intent(context, FloatingBrowserService::class.java).apply {
+                                putExtra(FloatingBrowserService.EXTRA_LAUNCH_MINI_APP, com.example.model.WindowType.AI_HUB.name)
+                            }
+                            context.startService(intent)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, SophisticatedPrimary),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "🤖 Open AI Hub & Arena (10+ AIs)",
+                            color = SophisticatedPrimary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -655,6 +705,12 @@ fun BottomNavigationBar(
             icon = "🌐",
             isSelected = selectedTab == 4,
             onClick = { onTabSelect(4) }
+        )
+        BottomNavItem(
+            label = "Gemini",
+            icon = "🤖",
+            isSelected = selectedTab == 5,
+            onClick = { onTabSelect(5) }
         )
     }
 }

@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [BookmarkEntity::class, PasswordEntity::class, HistoryEntity::class, TabEntity::class],
-    version = 4,
+    entities = [BookmarkEntity::class, PasswordEntity::class, HistoryEntity::class, TabEntity::class, NoteEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -15,6 +15,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun passwordDao(): PasswordDao
     abstract fun historyDao(): HistoryDao
     abstract fun tabDao(): TabDao
+    abstract fun noteDao(): NoteDao
 
     companion object {
         @Volatile

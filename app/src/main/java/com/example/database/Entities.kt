@@ -40,3 +40,12 @@ data class TabEntity(
     val scrollX: Int = 0,
     val scrollY: Int = 0
 )
+
+@Entity(tableName = "notes")
+data class NoteEntity(
+    @PrimaryKey val id: String = java.util.UUID.randomUUID().toString(),
+    val title: String,
+    @ColumnInfo(name = "rich_content_json") val richContentJson: String,
+    @ColumnInfo(name = "plain_preview") val plainPreview: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long = System.currentTimeMillis()
+)

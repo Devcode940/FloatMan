@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.floatingbrowser.kpymqz"
+    applicationId = "com.devcode.hangman"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -96,7 +96,9 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   // implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
-  // implementation(libs.firebase.ai)
+  implementation("com.google.firebase:firebase-ai")
+  implementation("com.google.firebase:firebase-appcheck-debug")
+  implementation("com.google.firebase:firebase-appcheck-playintegrity")
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)

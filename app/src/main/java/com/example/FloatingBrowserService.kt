@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -127,7 +128,7 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         suggestionManager = SuggestionManager(db.historyDao())
 
         windowManagerHelper = WindowManagerHelper(this)
-        miniAppManager = MiniAppManager(this, windowManagerHelper)
+        miniAppManager = MiniAppManager(this, windowManagerHelper, db.noteDao())
 
         // Restore Tabs
         serviceScope.launch(Dispatchers.IO) {
@@ -170,6 +171,17 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
                 Toast.makeText(this, "Shake detected: Refreshing!", Toast.LENGTH_SHORT).show()
             }
         }.apply { start() }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val miniAppName = intent?.getStringExtra(EXTRA_LAUNCH_MINI_APP)
+        if (!miniAppName.isNullOrBlank()) {
+            val type = runCatching { com.example.model.WindowType.valueOf(miniAppName) }.getOrNull()
+            if (type != null) {
+                miniAppManager.launchApp(type)
+            }
+        }
+        return START_STICKY
     }
 
     private fun createNotificationChannel() {
@@ -310,9 +322,12 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
 
                 // 1. Interactive Custom Title Bar
                 TitleBar(
-                    title = activeTab?.title ?: "Floating Browser Pro",
+                    title = activeTab?.title ?: "FloatMaster",
                     opacity = currentOpacity,
-                    onOpacityChange = { currentOpacity = it },
+                    onOpacityChange = {
+                        currentOpacity = it
+                        updateWindowAlpha(it)
+                    },
                     isMinimized = isOverlayMinimized,
                     onMinimizeToggle = {
                         isOverlayMinimized = !isOverlayMinimized
@@ -761,14 +776,25 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
             )
 
             // Opacity control slider
-            Text("Opacity:", fontSize = 9.sp, color = SophisticatedTextSecondary)
+            Text(
+                text = "💧${(opacity * 100).toInt()}%",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SophisticatedTextSecondary
+            )
             Slider(
                 value = opacity,
                 onValueChange = onOpacityChange,
-                valueRange = 0.3f..1.0f,
+                valueRange = 0.25f..1.0f,
+                colors = SliderDefaults.colors(
+                    thumbColor = SophisticatedPrimary,
+                    activeTrackColor = SophisticatedPrimary,
+                    inactiveTrackColor = SophisticatedBorder
+                ),
                 modifier = Modifier
-                    .width(80.dp)
+                    .width(86.dp)
                     .height(24.dp)
+                    .testTag("browser_opacity_slider")
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -1278,6 +1304,13 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
         }
     }
 
+    private fun updateWindowAlpha(alpha: Float) {
+        layoutParams.alpha = alpha.coerceIn(0.2f, 1.0f)
+        floatingRootView?.let { rootView ->
+            windowManager.updateViewLayout(rootView, layoutParams)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? {
         return null
     }
@@ -1297,5 +1330,6 @@ class FloatingBrowserService : Service(), LifecycleOwner, ViewModelStoreOwner, S
     companion object {
         private const val CHANNEL_ID = "FloatingBrowserServiceChannel"
         private const val NOTIFICATION_ID = 1001
+        const val EXTRA_LAUNCH_MINI_APP = "extra_launch_mini_app"
     }
 }
